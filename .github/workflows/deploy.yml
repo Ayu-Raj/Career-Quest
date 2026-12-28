@@ -29,7 +29,6 @@ jobs:
       - run: npm run build
         env:
           VITE_SITE_URL: ${{ steps.pages.outputs.base_url }}
-          VITE_BOT_API: ${{ vars.VITE_BOT_API }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
