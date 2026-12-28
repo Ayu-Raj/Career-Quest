@@ -231,7 +231,9 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .pixel-button { min-height: 34px; padding: 0 10px; font-size: 8px; }
   .header-actions .pixel-button span { display: none; }
   .stage { padding: 0 2% 10px; gap: 10px; }
-  .hud { font-size: 7px; padding: 6px 4px 8px; }
+  .hud { font-size: 7px; padding: 6px 4px 8px; flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  .hud-world { min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-stats { flex-wrap: nowrap; gap: min(12px, 2.4vw); white-space: nowrap; overflow: hidden; }
   .plaque { padding: 12px 14px; }
   .plaque h3 { font-size: 17px; }
   .plaque p, .plaque li { font-size: 14px; line-height: 1.55; }
