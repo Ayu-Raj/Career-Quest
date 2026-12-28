@@ -94,7 +94,7 @@ export function ResumeBot({ photo, resume }: { photo: string; resume: string }) 
     setBusy(true);
     const update = (change: (message: Message) => Message) => setMessages((list) => list.map((message) => (message.id === replyId ? change(message) : message)));
     try {
-      await streamAnswer(backend, history, (token) => update((message) => ({ ...message, content: message.content + token })));
+      await streamAnswer(backend, history, (text) => update((message) => ({ ...message, content: text })));
     } catch {
       update(() => ({ id: replyId, role: 'assistant', content: `Sorry, the assistant hit a problem. Please try again, or reach ${first} at ${profile.email}.`, failed: true }));
     } finally {
