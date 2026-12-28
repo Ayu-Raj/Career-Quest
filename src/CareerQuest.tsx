@@ -68,12 +68,16 @@ export default function CareerQuest() {
   const [pipeRoom, setPipeRoom] = useState<RoomId | null>(null);
   const [shaft, setShaft] = useState<ShaftView | null>(null);
   const [botOpened, setBotOpened] = useState(false);
+  const [finished, setFinished] = useState(false);
 
   useEffect(() => {
     const game = new Game(canvasRef.current!, {
       onHud: setHud,
       onShaft: setShaft,
-      onFinish: () => setOverlay('finale'),
+      onFinish: () => {
+        setFinished(true);
+        setOverlay('finale');
+      },
       onToast: (text) => setToast({ id: Date.now(), text }),
       onPipeHint: setPipeRoom,
     });
@@ -116,6 +120,7 @@ export default function CareerQuest() {
   }
 
   function playAgain() {
+    setFinished(false);
     setOverlay(null);
     setStarted(true);
     gameRef.current?.restart();
@@ -146,6 +151,7 @@ export default function CareerQuest() {
   }
 
   function chooseRoom(id: Overlay) {
+    setFinished(false);
     menuRef.current?.close();
     setOverlay(id);
   }
@@ -280,15 +286,20 @@ export default function CareerQuest() {
         {overlay && (
           <>
             <header className="dialog-header">
-              <div><span>{overlayTitles[overlay].kicker}</span><h2 id="room-title">{overlayTitles[overlay].title}</h2></div>
+              <div><span>{overlayTitles[overlay].kicker}</span><h2 id="room-title">{overlay === 'finale' && !finished ? 'Get in touch' : overlayTitles[overlay].title}</h2></div>
               <button className="icon-button" type="button" onClick={closeRoom} aria-label="Close"><X aria-hidden="true" /></button>
             </header>
-            <div className="dialog-body"><RoomContent overlay={overlay} hud={hud} resume={resume} /></div>
+            <div className="dialog-body"><RoomContent overlay={overlay} hud={finished ? hud : null} resume={resume} /></div>
             <footer className="dialog-footer">
-              {overlay === 'finale' ? (
+              {overlay === 'finale' && finished ? (
                 <>
-                  <button className="pixel-button" type="button" onClick={closeRoom}>{started ? 'Keep exploring' : 'Close'}</button>
-                  <button className="pixel-button primary" type="button" onClick={playAgain}><RotateCcw aria-hidden="true" /> {started ? 'Play again' : 'Play the game'}</button>
+                  <button className="pixel-button" type="button" onClick={closeRoom}>Keep exploring</button>
+                  <button className="pixel-button primary" type="button" onClick={playAgain}><RotateCcw aria-hidden="true" /> Play again</button>
+                </>
+              ) : overlay === 'finale' && !started ? (
+                <>
+                  <button className="pixel-button" type="button" onClick={closeRoom}>Close</button>
+                  <button className="pixel-button primary" type="button" onClick={playAgain}><RotateCcw aria-hidden="true" /> Play the game</button>
                 </>
               ) : (
                 <button className="pixel-button primary" type="button" onClick={closeRoom}>{started ? 'Back to the game' : 'Close'}</button>
