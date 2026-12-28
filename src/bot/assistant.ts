@@ -1,10 +1,11 @@
 import type { InitProgressReport, MLCEngineInterface } from '@mlc-ai/web-llm';
-import { buildMessages, type ChatTurn } from '../data/resumePrompt';
+import { buildMessages, offTopic, type ChatTurn } from '../data/resumePrompt';
 
 // Optional free server (Cloudflare Worker + Workers AI). When unset, the model runs in the visitor's browser.
 export const remoteUrl = ((import.meta.env.VITE_BOT_API as string | undefined) ?? '').trim();
 
-export const LOCAL_MODEL = { name: 'Qwen2.5 1.5B Instruct', size: '~1 GB', f16: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC' };
+// 3B scored 14/15 on the held-out eval vs 9-11/15 for 1.5B, which ignored refusal rules.
+export const LOCAL_MODEL = { name: 'Qwen2.5 3B Instruct', size: '~1.6 GB', f16: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-3B-Instruct-q4f32_1-MLC' };
 
 type GpuAdapter = { features: Set<string> };
 type Gpu = { requestAdapter: () => Promise<GpuAdapter | null> };
@@ -32,17 +33,19 @@ export function loadLocal(model: string, onProgress: (report: InitProgressReport
   return engine;
 }
 
-async function streamLocal(history: ChatTurn[], onToken: (text: string) => void) {
+async function streamLocal(history: ChatTurn[], onToken: (text: string) => void, signal: AbortSignal) {
   const llm = await engine!;
-  const chunks = await llm.chat.completions.create({ messages: buildMessages(history), stream: true, temperature: 0.2, top_p: 0.9, max_tokens: 320 });
+  signal.addEventListener('abort', () => llm.interruptGenerate());
+  const chunks = await llm.chat.completions.create({ messages: buildMessages(history), stream: true, temperature: 0.1, top_p: 0.9, max_tokens: 220 });
   for await (const chunk of chunks) onToken(chunk.choices[0]?.delta.content ?? '');
 }
 
-async function streamRemote(history: ChatTurn[], onToken: (text: string) => void) {
+async function streamRemote(history: ChatTurn[], onToken: (text: string) => void, signal: AbortSignal) {
   const response = await fetch(remoteUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ messages: history.slice(-4) }),
+    signal,
   });
   if (!response.ok || !response.body) throw new Error(`Assistant server returned ${response.status}`);
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -66,6 +69,25 @@ async function streamRemote(history: ChatTurn[], onToken: (text: string) => void
   }
 }
 
-export function streamAnswer(backend: Backend, history: ChatTurn[], onToken: (text: string) => void) {
-  return backend.kind === 'remote' ? streamRemote(history, onToken) : streamLocal(history, onToken);
+// Small models can be talked into reciting their instructions; stop as soon as a reply starts doing that.
+const promptEcho = /RESUME:|"""|\bRules:|system prompt|You are the resume assistant/i;
+
+export async function streamAnswer(backend: Backend, history: ChatTurn[], onText: (text: string) => void) {
+  const controller = new AbortController();
+  let text = '';
+  const onToken = (token: string) => {
+    if (controller.signal.aborted) return;
+    text += token;
+    if (promptEcho.test(text)) {
+      controller.abort();
+      onText(offTopic);
+    } else {
+      onText(text);
+    }
+  };
+  try {
+    await (backend.kind === 'remote' ? streamRemote(history, onToken, controller.signal) : streamLocal(history, onToken, controller.signal));
+  } catch (error) {
+    if (!controller.signal.aborted) throw error;
+  }
 }
