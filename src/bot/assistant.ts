@@ -1,8 +1,8 @@
 import type { InitProgressReport, MLCEngineInterface } from '@mlc-ai/web-llm';
 import { buildMessages, offTopic, type ChatTurn } from '../data/resumePrompt';
 
-// Optional free server (Cloudflare Worker + Workers AI). When unset, the model runs in the visitor's browser.
-export const remoteUrl = ((import.meta.env.VITE_BOT_API as string | undefined) ?? '').trim();
+// Free Cloudflare Worker (worker/). Public by design: it only answers the portfolio's origin. Set VITE_BOT_API to '' to use the in-browser model instead.
+export const remoteUrl = ((import.meta.env.VITE_BOT_API as string | undefined) ?? 'https://ayush-resume-assistant.ayu-agent.workers.dev').trim();
 
 // 3B scored 14/15 on the held-out eval vs 9-11/15 for 1.5B, which ignored refusal rules.
 export const LOCAL_MODEL = { name: 'Qwen2.5 3B Instruct', size: '~1.6 GB', f16: 'Qwen2.5-3B-Instruct-q4f16_1-MLC', f32: 'Qwen2.5-3B-Instruct-q4f32_1-MLC' };
