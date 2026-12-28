@@ -81,7 +81,7 @@ function Finale({ hud, resume }: { hud: HudState | null; resume: string }) {
     <>
       <div className="finale-hero">
         <img className="finale-photo" src={photo} alt="Ayush Raj" width="112" height="112" />
-        <p className="room-intro">Thanks for exploring my work. I'd love to hear from you, so let's build something together.</p>
+        <p className="room-intro">{hud ? "Thanks for exploring my work. I'd love to hear from you, so let's build something together." : "I'd love to hear from you. Let's build something together."}</p>
       </div>
       {hud && (
         <div className="score-card">
