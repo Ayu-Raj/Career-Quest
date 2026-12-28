@@ -1,6 +1,7 @@
 import type { RoomId } from './level';
 import { textWidth } from './font';
 import { roomNames, roomStops, roomThemes, skillChips, skillCloud, type Theme } from './rooms';
+import { sound } from './sound';
 import type { Art } from './sprites';
 
 export const ROPE_X = 22;
@@ -94,6 +95,7 @@ export class Shaft {
       const left = ROPE_X + this.offset - 5;
       if (x + 4 > left && x - 4 < left + 10 && y + 10 > this.depth && y < this.depth + PLAYER_HEIGHT) {
         this.coins[index] = true;
+        sound.play('coin');
         this.popups.push({ x, y: y - 6, text: '+1', life: 40 });
       }
     });

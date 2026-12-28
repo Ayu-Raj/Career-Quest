@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bot, Download, LogOut, Mail, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bot, Download, LogOut, Mail, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
 import { Game, type Control, type HudState } from './game/engine';
+import { sound } from './game/sound';
 import type { RoomId } from './game/level';
 import { roomStops } from './game/rooms';
 import type { ShaftView } from './game/shaft';
@@ -69,6 +70,7 @@ export default function CareerQuest() {
   const [shaft, setShaft] = useState<ShaftView | null>(null);
   const [botOpened, setBotOpened] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [soundOn, setSoundOn] = useState(sound.enabled);
 
   useEffect(() => {
     const game = new Game(canvasRef.current!, {
@@ -139,6 +141,12 @@ export default function CareerQuest() {
     resumeGame();
   }
 
+  function toggleSound() {
+    sound.setEnabled(!soundOn);
+    setSoundOn(!soundOn);
+    releaseFocus();
+  }
+
   function openBot() {
     gameRef.current?.setPaused(true);
     setBotOpened(true);
@@ -204,6 +212,9 @@ export default function CareerQuest() {
               {hud?.boosted && <span className="boost">GPU BOOST!</span>}
             </span>
           </div>
+          <button className="sound-toggle" type="button" onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Turn sound off' : 'Turn sound on'} title={soundOn ? 'Sound on' : 'Sound off'}>
+            {soundOn ? <Volume2 aria-hidden="true" /> : <VolumeX aria-hidden="true" />}
+          </button>
           <div
             className="viewport"
             onWheel={(event) => { if (shaft) gameRef.current?.scrollShaft(event.deltaY * 0.6); }}

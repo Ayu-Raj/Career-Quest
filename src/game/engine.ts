@@ -1,6 +1,7 @@
 import { COLS, GROUND_ROW, ROWS, TILE, Tile, WORLD_HEIGHT, buildLevel, type Pipe, type RoomId } from './level';
 import { ROPE_X, Shaft, type ShaftView } from './shaft';
 import { createArt, type Art } from './sprites';
+import { sound } from './sound';
 import { renderText, textWidth } from './font';
 import photo from '../../ayush.jpg';
 
@@ -341,6 +342,7 @@ export class Game {
         player.coyote = 0;
         player.jumpBuffer = 0;
         player.grounded = false;
+        sound.play('jump');
       }
     }
     if (!this.controls.jump && player.vy < -2.4) player.vy = -2.4;
@@ -368,6 +370,7 @@ export class Game {
     if (pipe && !this.pipeLock && (this.downQueued || this.controls.down)) {
       player.state = 'entering';
       player.pipe = pipe;
+      sound.play('pipe');
       player.x = pipe.col * TILE + 16 - player.w / 2;
       player.vx = 0;
       player.vy = 0;
@@ -383,6 +386,7 @@ export class Game {
     if (this.finishArmed && player.x + player.w >= flagX) {
       this.finishArmed = false;
       player.state = 'slide';
+      sound.play('flag');
       player.x = flagX - player.w + 1;
       player.vx = 0;
       player.vy = 0;
@@ -417,12 +421,14 @@ export class Game {
         bug.squashed = 32;
         player.vy = -4.4;
         this.bugsFixed++;
+        sound.play('stomp');
         this.popups.push({ x: bug.x + bug.w / 2, y: bug.y - 8, text: 'BUG FIXED!', life: 50, coin: false });
         if (this.bugsFixed === 1) this.callbacks.onToast('Bug fixed! Squashing production issues is part of the job.');
       } else if (!player.invulnerable) {
         player.vx = (player.x + player.w / 2 < bug.x + bug.w / 2 ? -1 : 1) * 2.6;
         player.vy = -3;
         player.invulnerable = 70;
+        sound.play('hurt');
         this.popups.push({ x: player.x + player.w / 2, y: player.y - 8, text: 'OUCH!', life: 40, coin: false });
       }
     }
@@ -435,12 +441,14 @@ export class Game {
       if (star.taken || !overlaps(player, star)) continue;
       star.taken = true;
       this.starsFound++;
+      sound.play('award');
       this.popups.push({ x: star.x + 5, y: star.y - 6, text: 'AWARD!', life: 50, coin: false });
       this.callbacks.onToast(`Award unlocked: ${star.label}`);
     }
     if (!this.gpu.taken && overlaps(player, this.gpu)) {
       this.gpu.taken = true;
       player.boost = BOOST_FRAMES;
+      sound.play('power');
       this.popups.push({ x: this.gpu.x + 6, y: this.gpu.y - 6, text: 'GPU BOOST!', life: 60, coin: false });
       this.callbacks.onToast('GPU boost! A nod to the Triton work that cut latency ~80%. Enjoy the speed.');
     }
@@ -448,6 +456,7 @@ export class Game {
 
   private bump(index: number) {
     const tile = this.level.tiles[index];
+    sound.play(tile === Tile.Question ? 'coin' : 'bump');
     if (tile === Tile.Question) {
       this.level.tiles[index] = Tile.Used;
       this.skills++;
@@ -466,6 +475,7 @@ export class Game {
     player.vx = 0;
     player.vy = 0;
     player.invulnerable = 60;
+    sound.play('fall');
     this.popups.push({ x: player.x + 5, y: player.y - 8, text: 'TRY AGAIN!', life: 50, coin: false });
   }
 
